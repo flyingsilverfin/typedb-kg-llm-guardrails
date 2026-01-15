@@ -1,0 +1,81 @@
+THREAT INTELLIGENCE REPORT: Operation Midnight Storm
+
+Classification: TLP:AMBER
+Date: January 2025
+Source: Threat Research Division
+
+EXECUTIVE SUMMARY
+
+This report details a sophisticated cyber espionage campaign dubbed "Operation Midnight Storm" targeting defense contractors and aerospace companies across North America and Europe. The campaign has been active since Q3 2024 and is attributed to a threat actor we track as "Phantom Collective."
+
+THREAT ACTOR PROFILE
+
+The Phantom Collective is a highly sophisticated nation-state sponsored group believed to be operating out of Eastern Europe. The group demonstrates advanced capabilities consistent with state-level resources and has been active since at least 2019.
+
+Key characteristics:
+- Sophistication level: Advanced
+- Resource level: Government-backed
+- Primary motivation: Espionage and intellectual property theft
+- Alternative names: Storm-0847, PhantomBear, APT-Midnight
+
+CAMPAIGN DETAILS
+
+Operation Midnight Storm began in August 2024 with initial reconnaissance activities against target organizations. The campaign objectives include:
+1. Stealing proprietary aerospace technology
+2. Exfiltrating defense contract information
+3. Establishing persistent access for long-term intelligence collection
+
+The campaign has successfully compromised at least 12 organizations including Northwind Aerospace, a major defense contractor.
+
+MALWARE ANALYSIS
+
+The primary tool used in this campaign is a custom remote access trojan called "NightShade" (also known as SHADOWRAT). This malware was authored by the hacker known as "Viktor Petrov" who is believed to be a key member of Phantom Collective.
+
+NightShade capabilities include:
+- Keylogging
+- Screen capture
+- File exfiltration
+- Credential harvesting
+
+The malware communicates with command and control infrastructure hosted at the following locations:
+- c2-primary.shadowdomain[.]com (resolves to 185.234.72.91)
+- backup-c2.darknet-ops[.]ru (resolves to 91.243.44.128)
+
+A secondary dropper malware called "DawnLoader" is used to deliver NightShade to compromised systems.
+
+ATTACK TECHNIQUES
+
+The threat actor employs the following TTPs:
+
+1. Initial Access: Spear phishing emails with weaponized PDF attachments exploiting CVE-2024-38123 (Adobe Reader vulnerability, CVSS 8.8)
+
+2. Execution: PowerShell-based loader scripts
+
+3. Persistence: Registry run keys and scheduled tasks
+
+4. Defense Evasion: DLL side-loading technique
+
+INDICATORS OF COMPROMISE
+
+Network Indicators:
+- c2-primary.shadowdomain[.]com
+- backup-c2.darknet-ops[.]ru
+- 185.234.72.91
+- 91.243.44.128
+
+File Hashes (SHA256):
+- NightShade: a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456
+- DawnLoader: fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321
+
+Email Indicators:
+- hr-updates@northwind-careers[.]com (phishing sender)
+
+RECOMMENDATIONS
+
+Organizations in the defense and aerospace sectors should:
+1. Block the IOCs listed above
+2. Update Adobe Reader to patch CVE-2024-38123
+3. Monitor for suspicious PowerShell activity
+4. Implement email authentication (DMARC/DKIM/SPF)
+
+END OF REPORT

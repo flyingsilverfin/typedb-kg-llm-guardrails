@@ -1,0 +1,303 @@
+####################################################################
+# Schema-Guided Generation: Simplified CTI Schema for TypeDB 3.x
+####################################################################
+
+define
+
+####################################################################
+# COMMON ATTRIBUTES
+####################################################################
+
+attribute stix_id value string;
+attribute name value string;
+attribute description value string;
+attribute alias_name value string;
+attribute created value datetime-tz;
+attribute modified value datetime-tz;
+attribute first_seen value datetime-tz;
+attribute last_seen value datetime-tz;
+attribute confidence value integer;
+
+####################################################################
+# DOMAIN-SPECIFIC ATTRIBUTES
+####################################################################
+
+attribute threat_actor_type value string;
+attribute sophistication value string;
+attribute resource_level value string;
+attribute primary_motivation value string;
+attribute malware_type value string;
+attribute is_family value boolean;
+attribute architecture value string;
+attribute capability value string;
+attribute objective value string;
+attribute pattern value string;
+attribute pattern_type value string;
+attribute valid_from value datetime-tz;
+attribute valid_until value datetime-tz;
+attribute indicator_type value string;
+attribute kill_chain_phase value string;
+attribute infrastructure_type value string;
+attribute cve_id value string;
+attribute cvss_score value double;
+attribute ipv4_address value string;
+attribute ipv6_address value string;
+attribute domain_name value string;
+attribute url_value value string;
+attribute file_hash_md5 value string;
+attribute file_hash_sha1 value string;
+attribute file_hash_sha256 value string;
+attribute email_address value string;
+
+####################################################################
+# ABSTRACT BASE ENTITIES
+####################################################################
+
+entity cti_object @abstract,
+    owns stix_id @key,
+    owns created,
+    owns modified,
+    owns confidence;
+
+entity stix_domain_object @abstract,
+    sub cti_object,
+    owns name,
+    owns description;
+
+entity cyber_observable @abstract,
+    sub cti_object;
+
+####################################################################
+# RELATIONSHIPS (defined before entities that play roles)
+####################################################################
+
+relation attributed_to,
+    relates attributed_activity,
+    relates attribution_target;
+
+relation authored_by,
+    relates author,
+    relates creation;
+
+relation uses,
+    relates user,
+    relates tool_used;
+
+relation targets,
+    relates attacker,
+    relates target;
+
+relation indicates,
+    relates evidence,
+    relates indicated_threat;
+
+relation delivers,
+    relates delivery_method,
+    relates payload;
+
+relation drops,
+    relates dropper,
+    relates dropped_item;
+
+relation communicates_with,
+    relates communicator,
+    relates communication_target;
+
+relation exploits,
+    relates exploiter,
+    relates exploited_weakness;
+
+relation variant_of,
+    relates variant,
+    relates original;
+
+relation hosts,
+    relates host,
+    relates hosted_content;
+
+relation operates,
+    relates operator,
+    relates operated_infrastructure;
+
+relation resolves_to,
+    relates resolved_name,
+    relates resolution_target;
+
+relation based_on,
+    relates derived_indicator,
+    relates observable_basis;
+
+relation compromises,
+    relates compromiser,
+    relates compromised_target;
+
+relation impersonates,
+    relates impersonator,
+    relates impersonated;
+
+relation located_in,
+    relates located_entity,
+    relates loc;
+
+relation mitigates,
+    relates mitigation,
+    relates mitigated_threat;
+
+relation remediates,
+    relates remediation,
+    relates remediated_vulnerability;
+
+####################################################################
+# DOMAIN OBJECT ENTITIES
+####################################################################
+
+entity threat_actor,
+    sub stix_domain_object,
+    owns alias_name @card(0..),
+    owns threat_actor_type,
+    owns sophistication,
+    owns resource_level,
+    owns primary_motivation,
+    owns first_seen,
+    owns last_seen,
+    plays attributed_to:attribution_target,
+    plays uses:user,
+    plays targets:attacker,
+    plays authored_by:author,
+    plays operates:operator,
+    plays impersonates:impersonator,
+    plays located_in:located_entity;
+
+entity malware,
+    sub stix_domain_object,
+    owns alias_name @card(0..),
+    owns malware_type,
+    owns is_family,
+    owns architecture,
+    owns capability @card(0..),
+    owns first_seen,
+    owns last_seen,
+    plays authored_by:creation,
+    plays uses:user,
+    plays uses:tool_used,
+    plays delivers:payload,
+    plays drops:dropped_item,
+    plays drops:dropper,
+    plays communicates_with:communicator,
+    plays exploits:exploiter,
+    plays variant_of:variant,
+    plays variant_of:original,
+    plays indicates:indicated_threat,
+    plays hosts:hosted_content;
+
+entity campaign,
+    sub stix_domain_object,
+    owns alias_name @card(0..),
+    owns objective,
+    owns first_seen,
+    owns last_seen,
+    plays attributed_to:attributed_activity,
+    plays uses:user,
+    plays targets:attacker,
+    plays compromises:compromiser;
+
+entity attack_pattern,
+    sub stix_domain_object,
+    owns alias_name @card(0..),
+    owns kill_chain_phase,
+    plays uses:tool_used,
+    plays delivers:delivery_method,
+    plays targets:attacker,
+    plays indicates:indicated_threat,
+    plays mitigates:mitigated_threat;
+
+entity indicator,
+    sub stix_domain_object,
+    owns pattern @card(1..1),
+    owns pattern_type @card(1..1),
+    owns indicator_type,
+    owns valid_from @card(1..1),
+    owns valid_until,
+    plays indicates:evidence,
+    plays based_on:derived_indicator;
+
+entity infrastructure,
+    sub stix_domain_object,
+    owns alias_name @card(0..),
+    owns infrastructure_type,
+    owns first_seen,
+    owns last_seen,
+    plays uses:tool_used,
+    plays hosts:host,
+    plays communicates_with:communication_target,
+    plays operates:operated_infrastructure,
+    plays located_in:located_entity,
+    plays compromises:compromised_target,
+    plays targets:target;
+
+entity vulnerability,
+    sub stix_domain_object,
+    owns cve_id,
+    owns cvss_score,
+    plays exploits:exploited_weakness,
+    plays targets:target,
+    plays mitigates:mitigated_threat,
+    plays remediates:remediated_vulnerability;
+
+entity identity,
+    sub stix_domain_object,
+    plays targets:target,
+    plays impersonates:impersonated,
+    plays located_in:located_entity,
+    plays compromises:compromised_target;
+
+entity course_of_action,
+    sub stix_domain_object,
+    plays mitigates:mitigation,
+    plays remediates:remediation;
+
+entity location,
+    sub stix_domain_object,
+    plays located_in:loc;
+
+####################################################################
+# CYBER OBSERVABLE ENTITIES (IOCs)
+####################################################################
+
+entity ip_address,
+    sub cyber_observable,
+    owns ipv4_address,
+    owns ipv6_address,
+    plays resolves_to:resolution_target,
+    plays communicates_with:communication_target,
+    plays based_on:observable_basis,
+    plays hosts:host;
+
+entity domain,
+    sub cyber_observable,
+    owns domain_name @card(1..1),
+    plays resolves_to:resolved_name,
+    plays communicates_with:communication_target,
+    plays based_on:observable_basis,
+    plays hosts:host;
+
+entity url,
+    sub cyber_observable,
+    owns url_value @card(1..1),
+    plays communicates_with:communication_target,
+    plays based_on:observable_basis,
+    plays delivers:delivery_method;
+
+entity file_hash,
+    sub cyber_observable,
+    owns file_hash_md5,
+    owns file_hash_sha1,
+    owns file_hash_sha256,
+    plays based_on:observable_basis,
+    plays drops:dropped_item;
+
+entity email,
+    sub cyber_observable,
+    owns email_address @card(1..1),
+    plays based_on:observable_basis,
+    plays delivers:delivery_method;
