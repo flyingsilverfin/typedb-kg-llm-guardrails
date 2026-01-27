@@ -124,6 +124,34 @@ sgg extract "APT28 deployed the X-Agent malware..."
 sgg check
 ```
 
+### CLI Options
+
+**Global options:**
+- `--verbose, -v`: Enable detailed output showing TypeQL queries, validation results, and error details
+
+**Ingest options:**
+- `--max-corrections, -m N`: Maximum LLM correction attempts (default: 3)
+- `--dry-run, -n`: Validate without inserting into database
+- `--verbose, -v`: Show generated queries, all validation results, and retry details
+
+**Setup options:**
+- `--keep-existing, -k`: Preserve existing database (default: drop and recreate)
+
+#### Verbose Output
+
+With `--verbose`, you'll see complete, untruncated output:
+- **Full TypeQL queries** for every entity and relationship
+- **Validation results** for each query with complete query text
+- **All error details** including full error messages and failing queries
+- **All validation errors** (not just the first one)
+- **Correction attempts** with before/after extraction states
+- **Retry progress** showing which fixes were automatic vs LLM-generated
+
+Example:
+```bash
+python -m src.main ingest report.txt --verbose --dry-run
+```
+
 ### Programmatic Usage
 
 ```python
@@ -240,11 +268,13 @@ pytest --cov=src
 pytest tests/test_query_builder.py -v
 ```
 
-## Conference Talk
+## Conference Demo
 
-This project accompanies a talk proposal for the Knowledge Graph Conference (KGC):
+This project is a demonstration built for **[KGConf 2026](https://www.knowledgegraph.tech/)** accompanying the talk:
 
 **"Stop Hallucinating Graph Structures: Using TypeDB's Strong Typing to Enforce LLM Data Integrity"**
+
+It is designed to demonstrate that a strongly-typed graph database (TypeDB) can serve as a semantic guardrail for LLM-generated knowledge graph data — catching not just syntactic errors but *logical* errors like invalid entity types and incompatible relationships. The self-healing pipeline shows how schema violation messages can be fed back to the LLM to autonomously correct its output without human intervention.
 
 Key takeaways:
 1. Why JSON schema validation is insufficient for graph data

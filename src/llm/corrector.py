@@ -49,6 +49,15 @@ You must return a CORRECTED extraction that fixes the error while preserving as 
 - **Problem**: A relationship references an entity that doesn't exist
 - **Fix**: Create the missing entity or remove the relationship
 
+### Error: Invalid Attribute (Schema Violation)
+- **Problem**: An attribute is not permitted for the entity type
+- **Fix**: If a semantically similar attribute exists for that entity type, use it instead. Otherwise, remove the invalid attribute.
+- **Examples**:
+  - `valid_from` on threat-actor → use `first_seen` instead
+  - `valid_from` on malware → use `first_seen` instead
+  - `objective` on malware → remove it (only valid for campaigns)
+  - `malware_type` on threat-actor → remove it (only valid for malware)
+
 ## OUTPUT FORMAT
 
 Return a corrected JSON object with 'entities' and 'relationships' arrays.
@@ -68,8 +77,13 @@ CORRECTION_USER_PROMPT_TEMPLATE = """## ORIGINAL EXTRACTION
 
 ## TASK
 
-Fix the extraction to resolve this error. Return the complete corrected extraction with all entities and relationships.
-Focus specifically on fixing the error mentioned above while preserving valid data.
+1. Review the failed query above and the error message from TypeDB
+2. Check the schema documentation to understand the constraints that were violated
+3. Identify what in your extraction caused this invalid query to be generated
+4. Return a corrected extraction that will produce valid TypeQL
+
+Return the complete corrected extraction with all entities and relationships.
+Preserve valid data while fixing the schema violation.
 """
 
 

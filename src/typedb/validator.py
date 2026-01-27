@@ -46,17 +46,17 @@ class ValidationError:
 
 **Error Type:** {self.error_type.value}
 
-**Message:** {self.message}
+**Error Message:** {self.message}
 
-**Suggestion:** {self.suggestion}
-
-**Original Query:**
+**Failed Query:**
 ```typeql
 {self.original_query}
 ```
+
+Check the schema documentation to understand which entity types, attributes, and relationship roles are valid. Compare the failed query against the schema constraints to identify what needs to be corrected in your extraction.
 """
         if self.details:
-            feedback += "\n**Details:**\n"
+            feedback += "\n**Extracted Details:**\n"
             for key, value in self.details.items():
                 feedback += f"- {key}: {value}\n"
 

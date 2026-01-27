@@ -33,16 +33,22 @@ class TestValidationError:
             error_type=ValidationErrorType.INVALID_ROLE_PLAYER,
             message="Entity of type 'person' cannot play role 'author'",
             original_query="insert $x isa person;",
-            suggestion="Use threat-actor instead",
+            suggestion="Use threat-actor instead",  # Kept for internal use but not in feedback
             details={"entity_type": "person", "role": "author"},
         )
 
         feedback = error.to_llm_feedback()
 
+        # Check structure of feedback
         assert "Schema Validation Error" in feedback
         assert "invalid_role_player" in feedback
         assert "person" in feedback
-        assert "threat-actor" in feedback
+        # Feedback includes the failed query
+        assert "Failed Query" in feedback
+        assert "insert $x isa person" in feedback
+        # Feedback instructs LLM to check schema constraints
+        assert "schema documentation" in feedback.lower()
+        assert "schema constraints" in feedback.lower()
 
 
 class TestValidationResult:

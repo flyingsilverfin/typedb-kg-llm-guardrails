@@ -6,6 +6,8 @@ from src.pipeline.self_healing import (
     CorrectionAttempt,
     PipelineResult,
     PipelineStage,
+    QueryCorrection,
+    QueryResult,
 )
 from src.typedb.validator import ValidationError, ValidationErrorType
 
@@ -17,9 +19,8 @@ class TestPipelineStage:
         """Test that all expected stages are defined."""
         expected_stages = [
             "EXTRACTION",
-            "VALIDATION",
-            "CORRECTION",
             "INSERTION",
+            "CORRECTION",
             "COMPLETE",
             "FAILED",
         ]
@@ -34,8 +35,112 @@ class TestPipelineStage:
         assert PipelineStage.FAILED.value == "failed"
 
 
+class TestQueryCorrection:
+    """Tests for query correction records."""
+
+    def test_query_correction_creation(self):
+        """Test creating a query correction record."""
+        error = ValidationError(
+            error_type=ValidationErrorType.INVALID_ROLE_PLAYER,
+            message="Test error",
+            original_query="test query",
+            suggestion="Fix it",
+            details={},
+        )
+
+        correction = QueryCorrection(
+            attempt=1,
+            error=error,
+            fix_description="Changed type from person to threat_actor",
+        )
+
+        assert correction.attempt == 1
+        assert correction.error.error_type == ValidationErrorType.INVALID_ROLE_PLAYER
+        assert "threat_actor" in correction.fix_description
+
+
+class TestQueryResult:
+    """Tests for query result records."""
+
+    def test_query_result_success(self):
+        """Test a successful query result."""
+        result = QueryResult(
+            query_type="entity",
+            item_name="threat_actor 'APT28'",
+            item_index=1,
+            total_items=5,
+            original_query="insert $e isa threat_actor;",
+            final_query="insert $e isa threat_actor;",
+            success=True,
+            attempts=1,
+        )
+
+        assert result.success
+        assert result.query_type == "entity"
+        assert not result.needed_correction
+        assert result.attempts == 1
+
+    def test_query_result_with_corrections(self):
+        """Test a query result that needed corrections."""
+        error = ValidationError(
+            error_type=ValidationErrorType.SCHEMA_VIOLATION,
+            message="Invalid attribute",
+            original_query="insert $e isa threat_actor, has valid_from '2024';",
+            suggestion="",
+            details={},
+        )
+
+        correction = QueryCorrection(
+            attempt=1,
+            error=error,
+            fix_description="Removed invalid attribute 'valid_from'",
+        )
+
+        result = QueryResult(
+            query_type="entity",
+            item_name="threat_actor 'APT28'",
+            item_index=1,
+            total_items=5,
+            original_query="insert $e isa threat_actor, has valid_from '2024';",
+            final_query="insert $e isa threat_actor;",
+            success=True,
+            attempts=2,
+            corrections=[correction],
+        )
+
+        assert result.success
+        assert result.needed_correction
+        assert len(result.corrections) == 1
+        assert result.attempts == 2
+
+    def test_query_result_failed(self):
+        """Test a failed query result."""
+        error = ValidationError(
+            error_type=ValidationErrorType.INVALID_TYPE,
+            message="Type 'person' does not exist",
+            original_query="insert $e isa person;",
+            suggestion="",
+            details={},
+        )
+
+        result = QueryResult(
+            query_type="entity",
+            item_name="person 'John'",
+            item_index=1,
+            total_items=5,
+            original_query="insert $e isa person;",
+            success=False,
+            attempts=4,
+            final_error=error,
+        )
+
+        assert not result.success
+        assert result.final_error is not None
+        assert result.attempts == 4
+
+
 class TestCorrectionAttempt:
-    """Tests for correction attempt records."""
+    """Tests for correction attempt records (legacy)."""
 
     def test_correction_attempt_creation(self):
         """Test creating a correction attempt record."""
@@ -116,8 +221,8 @@ class TestPipelineResult:
         assert summary["relationships_inserted"] == 5
         assert summary["execution_time_ms"] == 1500.5
 
-    def test_result_with_corrections(self):
-        """Test result with correction attempts."""
+    def test_result_with_query_corrections(self):
+        """Test result with query results that needed corrections."""
         error = ValidationError(
             error_type=ValidationErrorType.INVALID_ROLE_PLAYER,
             message="Invalid role",
@@ -126,22 +231,88 @@ class TestPipelineResult:
             details={},
         )
 
-        correction = CorrectionAttempt(
-            attempt_number=1,
+        correction = QueryCorrection(
+            attempt=1,
             error=error,
-            original_extraction={"entities": []},
-            corrected_extraction={"entities": []},
+            fix_description="Changed type",
+        )
+
+        query_result = QueryResult(
+            query_type="entity",
+            item_name="threat_actor 'APT28'",
+            item_index=1,
+            total_items=1,
+            original_query="original query",
+            final_query="fixed query",
             success=True,
+            attempts=2,
+            corrections=[correction],
         )
 
         result = PipelineResult(
             stage=PipelineStage.COMPLETE,
             success=True,
-            correction_attempts=[correction],
+            query_results=[query_result],
         )
 
         summary = result.summary()
-        assert summary["correction_attempts"] == 1
+        assert summary["queries_corrected"] == 1
+        assert summary["total_corrections"] == 1
+        assert len(result.queries_needing_correction) == 1
+
+    def test_result_properties(self):
+        """Test result computed properties."""
+        # Create mix of successful, corrected, and failed queries
+        success_query = QueryResult(
+            query_type="entity",
+            item_name="entity1",
+            item_index=1,
+            total_items=3,
+            original_query="q1",
+            success=True,
+            attempts=1,
+        )
+
+        corrected_query = QueryResult(
+            query_type="entity",
+            item_name="entity2",
+            item_index=2,
+            total_items=3,
+            original_query="q2",
+            success=True,
+            attempts=2,
+            corrections=[QueryCorrection(
+                attempt=1,
+                error=ValidationError(
+                    error_type=ValidationErrorType.SCHEMA_VIOLATION,
+                    message="error",
+                    original_query="q2",
+                    suggestion="",
+                    details={},
+                ),
+                fix_description="fixed",
+            )],
+        )
+
+        failed_query = QueryResult(
+            query_type="entity",
+            item_name="entity3",
+            item_index=3,
+            total_items=3,
+            original_query="q3",
+            success=False,
+            attempts=4,
+        )
+
+        result = PipelineResult(
+            stage=PipelineStage.COMPLETE,
+            success=True,
+            query_results=[success_query, corrected_query, failed_query],
+        )
+
+        assert result.total_corrections == 1
+        assert len(result.queries_needing_correction) == 1
+        assert len(result.failed_queries) == 1
 
 
 class TestPipelineIntegration:
